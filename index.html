@@ -80,6 +80,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #reveal.go .b{opacity:1;transform:none}
 #toast{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:25;background:#000b;color:#fff;padding:8px 14px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
 #devBtn{display:none}
+input.code{width:100%;font-family:var(--type);font-size:26px;letter-spacing:3px;text-align:center;text-transform:uppercase;padding:12px;border-radius:12px;border:2px solid var(--brass);background:#11131f;color:var(--paper);user-select:text;-webkit-user-select:text;margin:8px 0}
 @media (prefers-reduced-motion:reduce){#sheet{transition:none}#reveal span{transition:none}}
 </style>
 </head>
@@ -114,7 +115,7 @@ let S;
 try{S=Object.assign(fresh(),JSON.parse(localStorage.getItem(KEY)||'{}'));if(!S.f)S.f={};if(!Array.isArray(S.found))S.found=[]}catch(e){S=fresh()}
 let resetting=false;
 const save=()=>{if(resetting)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-function resetGame(){resetting=true;try{localStorage.removeItem(KEY)}catch(e){}location.replace(location.pathname+location.hash)}
+function resetGame(){resetting=true;try{localStorage.removeItem(KEY)}catch(e){}location.reload()}
 const F=S.f; // flags
 function setF(k){S.f[k]=true;save()}
 function has(k){return !!S.f[k]}
@@ -475,6 +476,7 @@ function inCh2(){return CH2.includes(S.scene)}
 const ARRIVAL=new Date(2026,11,18,0,0,0);
 function today(){const d=TEST&&params.get('date');return d?new Date(d+'T12:00:00'):new Date()}
 function arrivalOpen(){return DEV||today()>=ARRIVAL}
+const HOTEL_LETTER=true;
 const GPS={lat:54.3094141,lon:10.1091006,radius:200};
 function distM(a,b,c,d){const r=Math.PI/180,dl=(c-a)*r,dn=(d-b)*r;const h=Math.sin(dl/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(dn/2)**2;return 2*6371000*Math.asin(Math.sqrt(h))}
 function marketClues(){return ['m_toy','m_light','m_bell'].every(has)}
@@ -677,7 +679,7 @@ async function receptionTalk(){
   opts.push('I’m looking for a missing birthday present');acts.push(async()=>{setF('askedLost');await say('receptionist','“A missing present? Everything that is delivered or lost is written in our delivery ledger — over there, by the luggage trolley.”',{title:'Receptionist'})});
   if(has('envelope')){opts.push('Do you know someone called the Toymaker?');acts.push(async()=>{
     if(!has('ledger')){await say('receptionist','“The Toymaker? Hmm. I am not allowed to say much... but if something was delivered here, it would be in the ledger.”',{title:'Receptionist'});return}
-    setF('asked');await say('receptionist','“Ah — the gentleman with the hat. He was here earlier. He pinned a card to our noticeboard and said: ‘A detective will come asking. She will know what to do.’”',{title:'Receptionist'});toast('The receptionist’s clue is in the journal')})}
+    setF('asked');await say('receptionist','“Ah — the gentleman with the hat. He was here earlier. He pinned a card to our noticeboard and said: ‘A detective will come asking. She will know what to do.’”'+(HOTEL_LETTER?'\n\nShe lowers her voice. “He also left an envelope for you at the front desk. The real one. If my colleague hasn’t given it to you yet... just ask.”':''),{title:'Receptionist'});toast('The receptionist’s clue is in the journal')})}
   opts.push('Do you have a room for us tonight?');acts.push(async()=>{setF('roomAsked');await say('receptionist','“You are already checked in, Detective. Someone took care of absolutely everything.”\n\nShe glances at your partner. Your partner studies the ceiling.',{title:'Receptionist'})});
   opts.push('Never mind');acts.push(async()=>{});
   const i=await say('receptionist','“Good evening, and welcome to Kiel. How can I help you?”',{choices:opts,title:'Receptionist'});
@@ -689,9 +691,19 @@ async function ledgerUse(){
   panel(`<h2>The delivery ledger</h2><div class="file">16.12 — Umbrella, black — found in lounge<br>17.12 — Ski boots — room 204<br><b>18.12 — 1 parcel, red ribbon — received by: “T.” — forwarded to: THE TOYMAKER’S FACTORY</b><br>18.12 — Scarf, green — lost & found</div><p>Your present was here. And then it was sent on. ${first?'Maybe the receptionist knows who “T.” is.':''}</p><button id="pOk" style="width:100%">Close the ledger</button>`);
   await new Promise(r=>$('pOk').onclick=()=>{closePanel();r()});
 }
+function letterCode(){
+  return new Promise(res=>{
+    panel(`<h2>A locked card</h2><p>The upside-down card is sealed in a little case with a letter lock. Engraved on it: <i>“The word is in the letter the hotel gave you.”</i></p><input class="code" id="lcIn" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="· · · · · · · · ·"><p id="lcMsg" style="min-height:22px;color:var(--muted)"></p><button id="lcOk" style="width:100%">Open the case</button><div class="row"><button class="ghost" id="lcHelp">I didn’t get a letter</button><button class="ghost" id="lcNo">Later</button></div>`);
+    const tryIt=()=>{const v=($('lcIn').value||'').toUpperCase().replace(/[^A-ZÆØÅ]/g,'');if(v==='NORDSTERN'||v==='NORTHSTAR'){closePanel();res(true)}else $('lcMsg').textContent=v?'The lock doesn’t move. Check the letter again.':'Type the word from the letter.'};
+    $('lcOk').onclick=tryIt;$('lcIn').addEventListener('keydown',e=>{if(e.key==='Enter')tryIt()});
+    $('lcNo').onclick=()=>{closePanel();res(false)};
+    $('lcHelp').onclick=async()=>{closePanel();await say('partner','Your partner pats his pockets, then pulls out a slightly crumpled envelope.\n\n“Oh! This was... on the floor. By the desk. Definitely not in my pocket all along.”\n\nThe word in the letter: NORDSTERN.');res(true)};
+  });
+}
 async function noticeboardUse(){
   if(has('card')){showCard(false);return}
   if(!has('asked')){await say('you','Notices about harbour tours, a choir concert and a lost glove. One small card has been pinned upside down. Strange — but you don’t know yet what it means.');return}
+  if(HOTEL_LETTER&&!(await letterCode()))return;
   setF('card');evidence('card','The Toymaker’s card');
   await showCard(true);
   await say('partner','Your partner yawns theatrically.\n\n“A factory? At this hour it will be closed. First thing tomorrow, Detective. I’ll drive — I... happen to know the way.”');
