@@ -540,7 +540,7 @@ kiel:{name:'Raiffeisenstraße 2, Kiel',outdoor:true,block:(tx,ty)=>ty>=8,
  ]},
 
 lobby:{name:'Hotel lobby',
- hint:()=>has('marketSolved')&&!has('finale')?'Talk to reception.':!has('ledger')?'Where are lost things written down?':!has('asked')?'Ask the receptionist about the Toymaker.':!has('card')?'Check the noticeboard.':has('finale')?'Your present is waiting in your room.':'The Factory opens tomorrow. Rest well, Detective.',
+ hint:()=>has('marketSolved')&&!has('finale')?'Talk to reception.':!has('ledger')?'Where are lost things written down?':!has('asked')?'Ask the receptionist about the Toymaker.':has('finale')?'Your present is waiting in your room.':'Ask the real reception for your post. Tomorrow: the Factory.',
  draw(){
   walls('#6a4a3c','#e2b04a','#4a3329');for(let x=T;x<WW-T;x+=16)R(x,0,1,2*T-10,'#ffffff10');
   floorMarble();rug(3.5*T,7*T,5*T,5.5*T,'#7a2d3a','#e2c9a0','#a3485a');
@@ -556,9 +556,9 @@ lobby:{name:'Hotel lobby',
   {id:'upsideTree',name:'Upside-down tree',rect:[9.3,0.05,1.9,2.3],stand:[[9,2],[10,2]],
    draw(){const cx=10.25*T;R(cx-1,0,2,6,'#5a3b26');for(let i=0;i<3;i++){ctx.fillStyle=['#3f7a4c','#376a43','#2f5a3a'][i];ctx.beginPath();const w=46*(1-i*.25),top=6+i*16;ctx.moveTo(cx-w/2,top);ctx.lineTo(cx+w/2,top);ctx.lineTo(cx,top+40);ctx.fill()}for(let i=0;i<8;i++)C(cx+Math.cos(i*2.1)*(14-i),16+i*7,2,Math.sin(perfNow/400+i)>0?'#ffe5a2':'#f1a6a0')},
    async use(){await say('you','A Christmas tree hanging upside down from the ceiling, completely decorated. It is either very modern art or the Toymaker has been here.')}},
-  {id:'noticeboard',name:'Noticeboard',rect:[1.1,0.3,2,1.5],stand:[[1,2],[2,2]],sparkle:()=>has('asked')&&!has('card'),
+  {id:'noticeboard',name:'Noticeboard',rect:[1.1,0.3,2,1.5],stand:[[1,2],[2,2]],sparkle:()=>false,
    draw(){const x=1.1*T,y=0.3*T;RR(x,y,2*T,1.5*T,3,'#5a3b26');R(x+4,y+4,2*T-8,1.5*T-8,'#c9a578');R(x+8,y+8,16,12,'#efe4cb');R(x+30,y+10,18,14,'#a6d8f1');R(x+10,y+26,14,14,'#f1a6a0');
-     if(!has('card')){ctx.save();ctx.translate(x+44,y+32);ctx.rotate(Math.PI+.1);R(-9,-6,18,12,'#f3ecdf');R(-6,-3,12,2,'#7a2d3a');ctx.restore()}C(x+44,y+25,1.6,'#cf4a3c')},
+C(x+44,y+25,1.6,'#cf4a3c')},
    async use(){await noticeboardUse()}},
   {id:'ledger',name:'Delivery ledger',rect:[9.6,5,1.4,1.7],solid:[[10,5],[10,6]],stand:[[9,5],[9,6],[10,7]],sparkle:()=>has('envelope')&&!has('ledger'),
    draw(){const x=9.6*T,y=5*T;shadow(x+22,y+52,14);R(x+19,y+20,6,32,'#3d2a20');RR(x+4,y+6,36,18,2,'#3d2a20');R(x+7,y+8,14,14,'#efe4cb');R(x+23,y+8,14,14,'#efe4cb');for(let i=0;i<4;i++){R(x+9,y+11+i*3,10,1,'#9c8b72');R(x+25,y+11+i*3,10,1,'#9c8b72')}},
@@ -578,7 +578,7 @@ lobby:{name:'Hotel lobby',
  ]},
 
 factory:{name:'The Toymaker’s Factory',outdoor:true,
- hint:()=>!has('emblem')?'Examine the factory gate.':'The trail moves on: tap your car.',
+ hint:()=>!has('emblem')?'Open the factory gate.':'The trail moves on: tap your car.',
  draw(){
   R(0,0,WW,2*T,'#7d4436');for(let y=0;y<2*T;y+=8)for(let x=(y/8)%2*10;x<WW;x+=20)R(x,y,19,7,'#8a4c3d');
   R(9.6*T,0,22,14,'#5a3028');ctx.save();ctx.globalAlpha=.5;for(let i=0;i<3;i++)C(9.6*T+11+Math.sin(perfNow/900+i)*6,-6-i*8+((perfNow/60)%8),6+i*2,'#d8d2c4');ctx.restore();
@@ -650,7 +650,7 @@ function stall(x,y,w,roof){shadow(x+w/2,y+2.1*T,w/2);R(x+4,y+18,w-8,1.4*T,'#8a5f
 function nextGoal(){
   const sc=S.scene;
   if(sc==='kiel')return !has('envelope')?'bench':!has('card')?'hotelDoor':has('marketSolved')?'hotelDoor':'kielCar';
-  if(sc==='lobby'){if(has('marketSolved')&&!has('finale'))return 'receptionist';if(!has('envelope'))return 'lobbyExit';if(!has('ledger'))return 'ledger';if(!has('asked'))return 'receptionist';if(!has('card'))return 'noticeboard';return 'lobbyExit'}
+  if(sc==='lobby'){if(has('marketSolved')&&!has('finale'))return 'receptionist';if(!has('envelope'))return 'lobbyExit';if(!has('ledger'))return 'ledger';if(!has('asked'))return 'receptionist';return 'lobbyExit'}
   if(sc==='factory')return !has('emblem')?'factoryGate':'factoryCar';
   if(sc==='market'){if(!has('m_toy'))return 'toyStall';if(!has('m_light'))return 'lanternStall';if(!has('m_bell'))return 'pillar';if(!has('statue'))return 'statue';if(!has('marketSolved'))return 'board';return 'marketCar'}
   return null;
@@ -679,7 +679,10 @@ async function receptionTalk(){
   opts.push('I’m looking for a missing birthday present');acts.push(async()=>{setF('askedLost');await say('receptionist','“A missing present? Everything that is delivered or lost is written in our delivery ledger — over there, by the luggage trolley.”',{title:'Receptionist'})});
   if(has('envelope')){opts.push('Do you know someone called the Toymaker?');acts.push(async()=>{
     if(!has('ledger')){await say('receptionist','“The Toymaker? Hmm. I am not allowed to say much... but if something was delivered here, it would be in the ledger.”',{title:'Receptionist'});return}
-    setF('asked');await say('receptionist','“Ah — the gentleman with the hat. He was here earlier. He pinned a card to our noticeboard and said: ‘A detective will come asking. She will know what to do.’”'+(HOTEL_LETTER?'\n\nShe lowers her voice. “He also left an envelope for you at the front desk. The real one. If my colleague hasn’t given it to you yet... just ask.”':''),{title:'Receptionist'});toast('The receptionist’s clue is in the journal')})}
+    setF('asked');setF('card');evidence('card','The Toymaker’s envelope — from the real reception');
+    await say('receptionist','“Ah — the gentleman with the hat. He was here earlier. He left something for you...”\n\nShe leans over the desk and whispers:\n\n“Not here, Detective. At the real front desk. Ask my colleague if there is post for Detective Sandra.”',{title:'Receptionist'});
+    await say('partner','Your partner yawns theatrically.\n\n“Whatever is in that envelope, it can wait until tomorrow. First thing in the morning, Detective. I’ll drive — I... happen to know the way.”');
+    toast('New lead in the journal')})}
   opts.push('Do you have a room for us tonight?');acts.push(async()=>{setF('roomAsked');await say('receptionist','“You are already checked in, Detective. Someone took care of absolutely everything.”\n\nShe glances at your partner. Your partner studies the ceiling.',{title:'Receptionist'})});
   opts.push('Never mind');acts.push(async()=>{});
   const i=await say('receptionist','“Good evening, and welcome to Kiel. How can I help you?”',{choices:opts,title:'Receptionist'});
@@ -701,13 +704,7 @@ function letterCode(){
   });
 }
 async function noticeboardUse(){
-  if(has('card')){showCard(false);return}
-  if(!has('asked')){await say('you','Notices about harbour tours, a choir concert and a lost glove. One small card has been pinned upside down. Strange — but you don’t know yet what it means.');return}
-  if(HOTEL_LETTER&&!(await letterCode()))return;
-  setF('card');evidence('card','The Toymaker’s card');
-  await showCard(true);
-  await say('partner','Your partner yawns theatrically.\n\n“A factory? At this hour it will be closed. First thing tomorrow, Detective. I’ll drive — I... happen to know the way.”');
-  await say('you','The Toymaker’s Factory, tomorrow. Tonight: rest. Your journal will remember everything.');
+  await say('you','Notices about harbour tours, a choir concert and a lost glove. Nothing from the Toymaker. He prefers handing things over in person.');
 }
 function showCard(anim){
   return new Promise(r=>{
@@ -733,7 +730,7 @@ async function carTravel(){
 function gpsPanel(){
   let fails=0;
   const fallback=()=>`<div class="entry">Trouble with the signal? <button class="alt" id="gpsPartner" style="width:100%;margin-top:8px">Ask your partner</button></div>`;
-  panel(`<h2>The Toymaker’s Factory</h2><p>The coordinates on the card point to a real place in Kiel. Drive there — then check your position to open the Factory.</p><p id="gpsStatus" class="muted" style="color:var(--muted)">Not checked yet.</p><button id="gpsCheck" style="width:100%">We’re here — check my position</button><div id="gpsFb"></div><div class="row"><button class="ghost" id="pClose">Not yet</button></div>`);
+  panel(`<h2>The Toymaker’s Factory</h2><p>The coordinates in the Toymaker’s letter point to a real place in Kiel. Drive there — then check your position to open the Factory.</p><p id="gpsStatus" class="muted" style="color:var(--muted)">Not checked yet.</p><button id="gpsCheck" style="width:100%">We’re here — check my position</button><div id="gpsFb"></div><div class="row"><button class="ghost" id="pClose">Not yet</button></div>`);
   $('pClose').onclick=closePanel;
   const showFb=()=>{if(!$('gpsPartner')){$('gpsFb').innerHTML=fallback();$('gpsPartner').onclick=async()=>{closePanel();await say('partner','Your partner looks around, then nods very confidently.\n\n“Trust me. This is the place.”\n\nHow is he so sure?');unlockFactory()}}};
   $('gpsCheck').onclick=()=>{const el=$('gpsStatus');
@@ -749,20 +746,23 @@ function gpsPanel(){
 }
 async function unlockFactory(){
   setF('gps');evidence('gps','Arrived at the Toymaker’s Factory');go('factory',5,7);
-  await say('you','The coordinates match. This is it: the Toymaker’s Factory. A big sign, a locked gate... and something wooden fixed to the gate.');
+  await say('you','The coordinates match. This is it: the Toymaker’s Factory. A big sign, a locked gate... and a brass word lock under a carved wooden star.');
 }
 async function emblemUse(){
-  if(has('emblem')){await say('you','The wooden star on the gate. The factory was a decoy all along. The real trail leads to the winter market.');return}
-  panel(`<h2>The wooden emblem</h2><p>A round wooden emblem is screwed to the gate. It is carved with three symbols: a star, a bell and a lantern. Under it, a note:</p><div class="note">I shine without a flame,<br>and guide travellers through winter nights.<br>Which symbol am I?<div class="sig">— T.</div></div>
-   <button style="width:100%;margin:4px 0" id="eStar">The star</button><button style="width:100%;margin:4px 0" id="eBell">The bell</button><button style="width:100%;margin:4px 0" id="eLantern">The lantern</button><p id="eMsg" style="min-height:22px;color:var(--muted)"></p><div class="row"><button class="ghost" id="pClose">Think it over</button></div>`);
+  if(has('emblem')){await say('you','The gate of the Toymaker’s Factory, wide open. The factory was a decoy all along. The real trail leads to the winter market.');return}
+  panel(`<h2>The factory gate</h2><p>The gate is locked with a brass word lock. A wooden star is carved above it, and a small plaque reads:</p><div class="note">Your case file is behind this gate.<br>Only the word from my letter opens it —<br>but this gate only speaks English.<div class="sig">— T.</div></div>
+   <input class="code" id="gIn" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="· · · · ·  · · · ·"><p id="gMsg" style="min-height:22px;color:var(--muted)"></p>
+   <button id="gOk" style="width:100%">Open the gate</button><div class="row"><button class="ghost" id="gHelp">I lost the letter</button><button class="ghost" id="pClose">Think it over</button></div>`);
   $('pClose').onclick=closePanel;
-  $('eBell').onclick=()=>$('eMsg').textContent='A bell rings, it doesn’t shine. Try again.';
-  $('eLantern').onclick=()=>$('eMsg').textContent='A lantern needs a flame. The riddle says: without one.';
-  $('eStar').onclick=async()=>{closePanel();setF('emblem');evidence('emblem','The wooden star emblem');
-    panel(`<h2>Click.</h2><p>You press the star. The emblem swings open. Behind it, a folded note:</p><div class="note">Fooled you, Detective! There never was a factory here.<br><br>Follow the star to where wooden huts glow beneath the town hall tower — and say hello to the bronze guardian for me.<div class="sig">— T. 🧸</div></div><button id="pOk" style="width:100%">To the winter market</button>`);
+  const open=async()=>{closePanel();setF('emblem');evidence('emblem','North Star — the gate opened');
+    panel(`<h2>Click.</h2><p>Nordstern. North Star. The lock turns and the gate swings open. Inside there is no factory at all — only a folded note on a wooden peg:</p><div class="note">Fooled you, Detective! There never was a factory here.<br><br>Follow the stars to where wooden huts glow beneath the town hall tower — and say hello to the bronze guardian for me.<div class="sig">— T. 🧸</div></div><button id="pOk" style="width:100%">To the winter market</button>`);
     await new Promise(r=>$('pOk').onclick=()=>{closePanel();r()});
-    await say('charlie','“That way! That way!”\n\nCharlie points at the car. For once, he is completely right.');
-  };
+    await say('charlie','“That way! That way!”\n\nCharlie points at the car. For once, he is completely right.')};
+  const tryIt=()=>{const v=($('gIn').value||'').toUpperCase().replace(/[^A-ZÆØÅ]/g,'');
+    if(v==='NORTHSTAR'||v==='THENORTHSTAR'||v==='POLARIS')return open();
+    $('gMsg').textContent=v==='NORDSTERN'||v==='NORDSTJERNE'||v==='NORDSTJERNEN'?'So close! But this gate only speaks English.':v?'The lock doesn’t move.':'Type the word from the letter.'};
+  $('gOk').onclick=tryIt;$('gIn').addEventListener('keydown',e=>{if(e.key==='Enter')tryIt()});
+  $('gHelp').onclick=async()=>{closePanel();await say('partner','Your partner squints at the plaque.\n\n“Nordstern... that’s German, isn’t it? For the North Star.”\n\nHe says it very quickly. As if he had practised.');open()};
 }
 async function marketClue(f,title,text){
   const first=!has(f);setF(f);if(first)evidence(f,title);
@@ -793,7 +793,7 @@ async function boardUse(){
   $('bTower').onclick=()=>$('bMsg').textContent='The tower is where the bells are — but the notice says: follow the star back.';
   $('bLantern').onclick=()=>$('bMsg').textContent='Tempting. But where did your trail in Kiel begin?';
   $('bHotel').onclick=async()=>{closePanel();setF('marketSolved');evidence('marketSolved','The stars point back to the hotel');
-    await say('you','Your trail in Kiel began at the hotel. The envelope on the bench, the ledger, the card. The Toymaker is there — he has been there all along.');
+    await say('you','Your trail in Kiel began at the hotel. The envelope on the bench, the ledger, the letter from reception. The Toymaker is there — he has been there all along.');
     await say('partner','“Back to the hotel? Great idea. Brilliant. Let’s go.”\n\nHe is walking slightly faster than usual.')};
 }
 async function finale(){
@@ -859,9 +859,8 @@ function lead2(){
   if(!has('envelope'))return 'Look around outside the hotel at Raiffeisenstraße 2.';
   if(!has('ledger'))return 'The envelope says: ask inside where lost things are written down.';
   if(!has('asked'))return 'The ledger mentions “T.”. Ask the receptionist about the Toymaker.';
-  if(!has('card'))return 'The receptionist mentioned a card on the noticeboard.';
-  if(!has('gps'))return 'Drive to the Toymaker’s Factory (tap your car), then check your position when you arrive. In daylight.';
-  if(!has('emblem'))return 'Examine the gate of the Toymaker’s Factory.';
+  if(!has('gps'))return 'Ask the real reception: is there post for Detective Sandra? Then, in daylight, drive to the coordinates in the Toymaker’s letter (tap your car) and check your position.';
+  if(!has('emblem'))return 'Open the gate of the Toymaker’s Factory.';
   if(!has('marketIntro'))return 'Drive to the winter market (tap your car).';
   if(!marketClues())return 'Explore the winter market: the toy stall, the lanterns and the notice pillar.';
   if(!has('statue'))return 'Find the bronze guardian in front of the real town hall.';
@@ -1008,7 +1007,7 @@ function lockUI(){
 }
 
 /* ---------------- journal ---------------- */
-const EV={k_env:'Envelope on the bench outside the hotel',ledger:'Delivery ledger: a parcel with a red ribbon, forwarded to the Toymaker’s Factory',card:'The Toymaker’s card (54.3094° N · 10.1091° E)',gps:'Arrived at the Toymaker’s Factory',emblem:'The wooden star: the factory was a decoy',m_toy:'Wooden fox stamped with a star',m_light:'Golden lantern engraved with a star',m_bell:'“Follow the star back to where your trail in Kiel began”',statue:'The bronze guardian: Schwertmann, Adolf Brütt, 1912',marketSolved:'The stars point back to the hotel',book:'Your book: Halloween Curse',note:'The Toymaker’s riddle',jersey:'Your jersey: number 13',casefile:'Your sealed case file',table:'The empty spot on the birthday table',ribbon:'Torn red ribbon',paper:'Wrapping paper trail to Charlie’s door',drawing:'Charlie’s drawing',key:'Tiny brass key (from Teddy)',address:'Raiffeisenstraße 2, 24103 Kiel — and the date 18.12'};
+const EV={k_env:'Envelope on the bench outside the hotel',ledger:'Delivery ledger: a parcel with a red ribbon, forwarded to the Toymaker’s Factory',card:'The Toymaker’s envelope — ask the real reception for post',gps:'Arrived at the Toymaker’s Factory',emblem:'The wooden star: the factory was a decoy',m_toy:'Wooden fox stamped with a star',m_light:'Golden lantern engraved with a star',m_bell:'“Follow the star back to where your trail in Kiel began”',statue:'The bronze guardian: Schwertmann, Adolf Brütt, 1912',marketSolved:'The stars point back to the hotel',book:'Your book: Halloween Curse',note:'The Toymaker’s riddle',jersey:'Your jersey: number 13',casefile:'Your sealed case file',table:'The empty spot on the birthday table',ribbon:'Torn red ribbon',paper:'Wrapping paper trail to Charlie’s door',drawing:'Charlie’s drawing',key:'Tiny brass key (from Teddy)',address:'Raiffeisenstraße 2, 24103 Kiel — and the date 18.12'};
 function lead(){
   if(has('kielArrived'))return lead2();
   if(!has('unlocked'))return S.found.includes('note')?'Solve the Toymaker’s riddle and open the archive cabinet.':'The Toymaker hid the combination somewhere in your office.';
