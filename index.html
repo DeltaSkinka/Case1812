@@ -479,6 +479,7 @@ function arrivalOpen(){return DEV||today()>=ARRIVAL}
 const HOTEL_LETTER=true;
 const GPS={lat:54.3094141,lon:10.1091006,radius:200};
 const GPS_MARKET={lat:54.322633,lon:10.133585,radius:200};
+const GPS_HOTEL={lat:54.31606220373114,lon:10.133033592066807,radius:200};
 function distM(a,b,c,d){const r=Math.PI/180,dl=(c-a)*r,dn=(d-b)*r;const h=Math.sin(dl/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(dn/2)**2;return 2*6371000*Math.asin(Math.sqrt(h))}
 function marketClues(){return ['m_toy','m_light','m_bell'].every(has)}
 
@@ -717,16 +718,21 @@ async function carTravel(){
   panel(`<h2>Your car</h2><p>Your partner is already holding the keys. Where to, Detective?</p>${dests.map(([k,l])=>`<button style="width:100%;margin:5px 0" data-dest="${k}">${l}</button>`).join('')}<div class="row"><button class="ghost" id="pClose">Stay here</button></div>`);
   $('pClose').onclick=closePanel;
   $('panelCard').querySelectorAll('[data-dest]').forEach(b=>b.onclick=async()=>{const d=b.dataset.dest;closePanel();
-    if(d==='hotel'){go('kiel',4,5);if(has('marketSolved'))await say('you','Back at the hotel, just as the Toymaker said. Time to find out who has been pulling the strings.');}
+    if(d==='hotel'){if(has('marketSolved')&&!has('hotelBack')){gpsPanel('hotelReturn');return}go('kiel',4,5)}
     else if(d==='factory'){if(has('gps')){go('factory',5,7)}else gpsPanel()}
     else if(d==='market'){if(has('marketGps'))go('market',4,12);else gpsPanel('market')}
   });
 }
 function gpsPanel(kind){
-  kind=kind||'factory';const tgt=kind==='market'?GPS_MARKET:GPS;const unlock=kind==='market'?unlockMarket:unlockFactory;
+  kind=kind||'factory';
+  const K={factory:[GPS,unlockFactory,`<h2>The Toymaker’s Factory</h2><p>The coordinates in the Toymaker’s letter point to a real place in Kiel. Drive there — then check your position to open the Factory.</p>`],
+    market:[GPS_MARKET,unlockMarket,`<h2>The winter market</h2><p>Wooden huts beneath the town hall tower: that is Kiel’s Christmas market by the Rathaus. Go there — then check your position.</p>`],
+    hotel:[GPS_HOTEL,startKiel,`<h2>Raiffeisenstraße 2, Kiel</h2><p>The address from the toy chest. When you are standing in front of it, check your position to continue the case.</p>`],
+    hotelReturn:[GPS_HOTEL,unlockHotelReturn,`<h2>Back to the hotel</h2><p>The Toymaker’s note says: go back to the hotel. When you are there, check your position.</p>`]}[kind];
+  const tgt=K[0],unlock=K[1];
   let fails=0;
   const fallback=()=>`<div class="entry">Trouble with the signal? <button class="alt" id="gpsPartner" style="width:100%;margin-top:8px">Ask your partner</button></div>`;
-  panel((kind==='market'?`<h2>The winter market</h2><p>Wooden huts beneath the town hall tower: that is Kiel’s Christmas market by the Rathaus. Go there — then check your position.</p>`:`<h2>The Toymaker’s Factory</h2><p>The coordinates in the Toymaker’s letter point to a real place in Kiel. Drive there — then check your position to open the Factory.</p>`)+`<p id="gpsStatus" class="muted" style="color:var(--muted)">Not checked yet.</p><button id="gpsCheck" style="width:100%">We’re here — check my position</button><div id="gpsFb"></div><div class="row"><button class="ghost" id="pClose">Not yet</button></div>`);
+  panel(K[2]+`<p id="gpsStatus" class="muted" style="color:var(--muted)">Not checked yet.</p><button id="gpsCheck" style="width:100%">We’re here — check my position</button><div id="gpsFb"></div><div class="row"><button class="ghost" id="pClose">Not yet</button></div>`);
   $('pClose').onclick=closePanel;
   const showFb=()=>{if(!$('gpsPartner')){$('gpsFb').innerHTML=fallback();$('gpsPartner').onclick=async()=>{closePanel();await say('partner','Your partner looks around, then nods very confidently.\n\n“Trust me. This is the place.”\n\nHow is he so sure?');unlock()}}};
   $('gpsCheck').onclick=()=>{const el=$('gpsStatus');
@@ -739,6 +745,10 @@ function gpsPanel(kind){
       if(fails>=2)showFb();
     },e=>{fails++;el.textContent=e.code===1?'Location is switched off for this page. Allow it in your browser settings, or ask your partner.':'No GPS signal right now. Try again outside.';showFb()},{enableHighAccuracy:true,timeout:15000,maximumAge:0});
   };
+}
+async function unlockHotelReturn(){
+  setF('hotelBack');go('kiel',4,5);
+  await say('you','Back at the hotel, just as the Toymaker said. Time to find out who has been pulling the strings.');
 }
 async function unlockMarket(){
   setF('marketGps');setF('marketIntro');evidence('marketGps','Arrived at the winter market');go('market',4,12);
@@ -848,7 +858,7 @@ function arrivalPanel(){
     $('panelCard').querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{d[+b.dataset.u]=(d[+b.dataset.u]+1)%10;draw($('lockMsg').textContent)});
     $('panelCard').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{d[+b.dataset.d]=(d[+b.dataset.d]+9)%10;draw($('lockMsg').textContent)});
     $('pClose').onclick=()=>{closePanel();$('title').classList.remove('hide')};
-    $('wTry').onclick=()=>{if(d.join('')==='1812'){completeCh1();startKiel()}else draw('That isn’t it. It has been in front of you since the very first letter.')};
+    $('wTry').onclick=()=>{if(d.join('')==='1812'){completeCh1();gpsPanel('hotel')}else draw('That isn’t it. It has been in front of you since the very first letter.')};
   }
   draw();
 }
@@ -862,7 +872,8 @@ function lead2(){
   if(!has('emblem'))return 'Open the gate of the Toymaker’s Factory.';
   if(!has('marketGps'))return 'Go to the winter market by the town hall (tap your car), then check your position.';
   if(!has('statue'))return 'Find the bronze guardian in front of the real town hall.';
-  return 'Go back to the hotel and talk to reception.';
+  if(!has('hotelBack'))return 'Go back to the hotel (tap your car) and check your position.';
+  return 'Go into the hotel and talk to reception.';
 }
 
 /* NPC positions (when not following) */
@@ -977,7 +988,7 @@ function endScreen(){
   ${has('kielArrived')?'':arrivalOpen()?'<button id="arrive" style="width:100%">We’ve arrived in Kiel</button>':'<button disabled style="width:100%;opacity:.45">This opens on 18 December</button>'}
   <div class="row"><button class="ghost" id="pJournal">Open the journal</button></div>`);
   $('pJournal').onclick=()=>{closePanel();journal()};
-  if($('arrive'))$('arrive').onclick=()=>startKiel();
+  if($('arrive'))$('arrive').onclick=()=>gpsPanel('hotel');
 }
 
 /* ---------------- lock ---------------- */
@@ -1202,7 +1213,7 @@ resize();requestAnimationFrame(loop);
 if(DEV){const b=$('devBtn');b.style.display='inline-block';b.onclick=()=>{
   panel(`<h2>Developer</h2><p>Only visible with #dev at the end of the address.</p><div class="entry"><b>GPS test</b><br><span id="gpsOut">Checks whether this page may read your location.</span></div><button class="ghost" id="dGps" style="width:100%">Test my location</button><div class="row">${Object.keys(ROOMS).map(k=>`<button class="ghost" data-go="${k}">${k}</button>`).join('')}</div><div class="entry" style="font-size:12px">${Object.keys(S.f).join(', ')||'no flags'}</div><div class="row"><button class="ghost" id="dKiel">Ch2: arrive in Kiel</button><button class="ghost" id="dSim">Simulate GPS arrival</button></div><div class="row"><button id="dReset">Reset all</button><button class="ghost" id="dClose">Close</button></div>`);
   $('panelCard').querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>{closePanel();const st={kiel:[4,5],lobby:[5,13],factory:[5,7],market:[4,12],yard:[5,3]}[x.dataset.go]||[5,12];go(x.dataset.go,st[0],st[1])});
-  $('dGps').onclick=()=>{const o=$('gpsOut');if(!navigator.geolocation){o.textContent='No geolocation in this browser.';return}o.textContent='Asking for location…';navigator.geolocation.getCurrentPosition(p=>{o.textContent='OK: '+p.coords.latitude.toFixed(5)+', '+p.coords.longitude.toFixed(5)+' (±'+Math.round(p.coords.accuracy)+' m)'},e=>{o.textContent='Failed: code '+e.code+' — '+e.message},{enableHighAccuracy:true,timeout:15000,maximumAge:0})};$('dReset').onclick=resetGame;$('dKiel').onclick=()=>{completeCh1();startKiel()};$('dSim').onclick=()=>{if(has('emblem')&&!has('marketGps')){closePanel();unlockMarket();return}if(!has('card')){toast('Ask the receptionist about the Toymaker first');return}closePanel();unlockFactory()};$('dClose').onclick=closePanel;}}
+  $('dGps').onclick=()=>{const o=$('gpsOut');if(!navigator.geolocation){o.textContent='No geolocation in this browser.';return}o.textContent='Asking for location…';navigator.geolocation.getCurrentPosition(p=>{o.textContent='OK: '+p.coords.latitude.toFixed(5)+', '+p.coords.longitude.toFixed(5)+' (±'+Math.round(p.coords.accuracy)+' m)'},e=>{o.textContent='Failed: code '+e.code+' — '+e.message},{enableHighAccuracy:true,timeout:15000,maximumAge:0})};$('dReset').onclick=resetGame;$('dKiel').onclick=()=>{completeCh1();startKiel()};$('dSim').onclick=()=>{if(has('ended')&&!has('kielArrived')){closePanel();startKiel();return}if(has('marketSolved')&&!has('hotelBack')){closePanel();unlockHotelReturn();return}if(has('emblem')&&!has('marketGps')){closePanel();unlockMarket();return}if(!has('card')){toast('Ask the receptionist about the Toymaker first');return}closePanel();unlockFactory()};$('dClose').onclick=closePanel;}}
 if(TEST){window.G={
   S:()=>S,busy:()=>busy,
   screenOf(id){let r;const o=room().objects.find(x=>x.id===id);if(o&&(o.npc||o.dog))r=charRect(id);else if(o)r=o.rect;else if(following(id))r=charRect(id);if(!r)return null;const c=cv.getBoundingClientRect();return {x:c.left+offX+(r[0]+r[2]/2)*T*scale,y:c.top+offY+(r[1]+r[3]/2)*T*scale}},
