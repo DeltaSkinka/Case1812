@@ -117,7 +117,7 @@ let resetting=false;
 const save=()=>{if(resetting)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 function resetGame(){resetting=true;try{localStorage.removeItem(KEY)}catch(e){}location.reload()}
 const F=S.f; // flags
-function setF(k){S.f[k]=true;save()}
+function setF(k){S.f[k]=true;save();try{updateHint()}catch(e){}}
 function has(k){return !!S.f[k]}
 function addFound(id){if(!S.found.includes(id)){S.found.push(id);save()}}
 
@@ -478,6 +478,7 @@ function today(){const d=TEST&&params.get('date');return d?new Date(d+'T12:00:00
 function arrivalOpen(){return DEV||today()>=ARRIVAL}
 const HOTEL_LETTER=true;
 const GPS={lat:54.3094141,lon:10.1091006,radius:200};
+const GPS_MARKET={lat:54.322633,lon:10.133585,radius:200};
 function distM(a,b,c,d){const r=Math.PI/180,dl=(c-a)*r,dn=(d-b)*r;const h=Math.sin(dl/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(dn/2)**2;return 2*6371000*Math.asin(Math.sqrt(h))}
 function marketClues(){return ['m_toy','m_light','m_bell'].every(has)}
 
@@ -540,7 +541,7 @@ kiel:{name:'Raiffeisenstraße 2, Kiel',outdoor:true,block:(tx,ty)=>ty>=8,
  ]},
 
 lobby:{name:'Hotel lobby',
- hint:()=>has('marketSolved')&&!has('finale')?'Talk to reception.':!has('ledger')?'Where are lost things written down?':!has('asked')?'Ask the receptionist about the Toymaker.':has('finale')?'Your present is waiting in your room.':'Ask the real reception for your post. Tomorrow: the Factory.',
+ hint:()=>has('marketSolved')&&!has('finale')?'Talk to reception.':!has('askedLost')?'Ask the receptionist about your missing present.':!has('ledger')?'Check the delivery ledger.':!has('asked')?'Ask the receptionist about the Toymaker.':has('finale')?'Your present is waiting in your room.':'Ask the real reception for your post. Tomorrow: the Factory.',
  draw(){
   walls('#6a4a3c','#e2b04a','#4a3329');for(let x=T;x<WW-T;x+=16)R(x,0,1,2*T-10,'#ffffff10');
   floorMarble();rug(3.5*T,7*T,5*T,5.5*T,'#7a2d3a','#e2c9a0','#a3485a');
@@ -560,7 +561,7 @@ lobby:{name:'Hotel lobby',
    draw(){const x=1.1*T,y=0.3*T;RR(x,y,2*T,1.5*T,3,'#5a3b26');R(x+4,y+4,2*T-8,1.5*T-8,'#c9a578');R(x+8,y+8,16,12,'#efe4cb');R(x+30,y+10,18,14,'#a6d8f1');R(x+10,y+26,14,14,'#f1a6a0');
 C(x+44,y+25,1.6,'#cf4a3c')},
    async use(){await noticeboardUse()}},
-  {id:'ledger',name:'Delivery ledger',rect:[9.6,5,1.4,1.7],solid:[[10,5],[10,6]],stand:[[9,5],[9,6],[10,7]],sparkle:()=>has('envelope')&&!has('ledger'),
+  {id:'ledger',name:'Delivery ledger',rect:[9.6,5,1.4,1.7],solid:[[10,5],[10,6]],stand:[[9,5],[9,6],[10,7]],sparkle:()=>has('askedLost')&&!has('ledger'),
    draw(){const x=9.6*T,y=5*T;shadow(x+22,y+52,14);R(x+19,y+20,6,32,'#3d2a20');RR(x+4,y+6,36,18,2,'#3d2a20');R(x+7,y+8,14,14,'#efe4cb');R(x+23,y+8,14,14,'#efe4cb');for(let i=0;i<4;i++){R(x+9,y+11+i*3,10,1,'#9c8b72');R(x+25,y+11+i*3,10,1,'#9c8b72')}},
    async use(){await ledgerUse()}},
   {id:'luggage',name:'Luggage trolley',rect:[9.6,8.6,1.4,2],solid:[[10,9],[10,10]],stand:[[9,9],[9,10]],
@@ -601,7 +602,7 @@ factory:{name:'The Toymaker’s Factory',outdoor:true,
  ]},
 
 market:{name:'Winter market',outdoor:true,
- hint:()=>!marketClues()?'Explore the stalls and the notice pillar.':!has('statue')?'Find the bronze guardian in front of the town hall.':!has('marketSolved')?'Connect the evidence at the investigation board.':'Back to the hotel: tap your car.',
+ hint:()=>!has('statue')?'Find the bronze guardian in front of the town hall.':'Back to the hotel: tap your car.',
  draw(){
   // town hall
   R(0,0,WW,2*T,'#9a5b45');for(let y=0;y<2*T;y+=8)for(let x=(y/8)%2*10;x<WW;x+=20)R(x,y,19,7,'#a66450');
@@ -613,15 +614,15 @@ market:{name:'Winter market',outdoor:true,
   fairyLights(2.3*T,14,14,0,WW);fairyLights(7.4*T,12,14,0,WW);
  },
  objects:[
-  {id:'toyStall',name:'Toy stall',rect:[1,2.3,3,2.2],solid:tilesOf(1,3,3,1),stand:[[1,4],[2,4],[3,4]],sparkle:()=>!has('m_toy'),
+  {id:'toyStall',name:'Toy stall',rect:[1,2.3,3,2.2],solid:tilesOf(1,3,3,1),stand:[[1,4],[2,4],[3,4]],
    draw(){stall(1*T,2.3*T,3*T,'#cf4a3c');for(let i=0;i<4;i++)RR(T+10+i*20,3.4*T,12,10,3,['#e2b04a','#638e98','#d79a5c','#7d4ba3'][i])},
-   async use(){await marketClue('m_toy','The toy stall','Wooden toys everywhere. One little wooden fox has a tiny maker’s stamp on its foot: a star. The tag reads: “A gift is not always where it seems.”')}},
-  {id:'lanternStall',name:'Lantern stall',rect:[8,2.3,3,2.2],solid:tilesOf(8,3,3,1),stand:[[8,4],[9,4],[10,4]],sparkle:()=>!has('m_light'),
+   async use(){await marketClue('m_toy','The toy stall','Wooden toys everywhere. One little wooden fox has a tiny maker’s stamp on its foot: a T. The Toymaker’s work gets everywhere.')}},
+  {id:'lanternStall',name:'Lantern stall',rect:[8,2.3,3,2.2],solid:tilesOf(8,3,3,1),stand:[[8,4],[9,4],[10,4]],
    draw(){stall(8*T,2.3*T,3*T,'#3a6d8f');['#6fa8dc','#e2b04a','#6fa8dc'].forEach((c,i)=>{const lx=8*T+18+i*28,ly=3.4*T;ctx.save();ctx.globalAlpha=.25;C(lx,ly,12,c);ctx.restore();RR(lx-6,ly-8,12,15,3,c);R(lx-2,ly-12,4,4,'#3d2a20')})},
-   async use(){await marketClue('m_light','The lantern stall','Three lanterns in a row: blue, gold, blue. Underneath the golden one, someone has engraved a small star.')}},
-  {id:'pillar',name:'Notice pillar',rect:[5,5.1,1,1.8],solid:[[5,6]],stand:[[4,6],[6,6],[5,7]],sparkle:()=>!has('m_bell'),
+   async use(){await marketClue('m_light','The lantern stall','Three lanterns in a row: blue, gold, blue. Beautiful — and not a single clue. Sometimes a lantern is just a lantern.')}},
+  {id:'pillar',name:'Notice pillar',rect:[5,5.1,1,1.8],solid:[[5,6]],stand:[[4,6],[6,6],[5,7]],
    draw(){const x=5.5*T,y=5.1*T;shadow(x,y+58,14);R(x-12,y+8,24,48,'#2f5a3a');RR(x-15,y+2,30,9,4,'#264a30');R(x-9,y+16,18,12,'#efe4cb');R(x-9,y+32,18,16,'#f1a6a0');ctx.fillStyle='#e2b04a';ctx.font='9px Nunito';ctx.textAlign='center';ctx.fillText('🔔',x,y+44)},
-   async use(){await marketClue('m_bell','The notice pillar','Between concert posters hangs an old notice: “When the winter bells fall silent, follow the star back to where your trail in Kiel began.”')}},
+   async use(){await marketClue('m_bell','The notice pillar','Concert posters, a choir, a skating rink. And, in small handwriting at the bottom: “Say hi to the bronze guardian. — T.”')}},
   {id:'statue',name:'Bronze guardian',rect:[1.2,8.1,1.8,2.9],solid:[[1,9],[2,9],[1,10],[2,10]],stand:[[3,9],[3,10],[1,11],[2,11]],sparkle:()=>!has('statue'),
    draw(){const cx=2.1*T,by=10.9*T;shadow(cx,by,24);RR(cx-24,by-22,48,22,3,'#8a8f94');R(cx-26,by-24,52,5,'#a7acb1');
      const g=ctx.createLinearGradient(cx-10,by-80,cx+10,by-20);g.addColorStop(0,'#b38d5a');g.addColorStop(1,'#5a6a4e');ctx.fillStyle=g;
@@ -631,11 +632,6 @@ market:{name:'Winter market',outdoor:true,
   {id:'marketTree',name:'Christmas tree',rect:[5.4,8.2,2.2,3],solid:[[6,9],[6,10]],stand:[[5,11],[6,11],[7,11],[7,10]],
    draw(){pineTree(6.5*T,11*T,62,true)},
    async use(){await say('you','The big market tree, covered in lights. Charlie is trying to count them. He has reached “many”.')}},
-  {id:'board',name:'Investigation board',rect:[8.8,8.3,2.2,1.7],solid:[[9,9],[10,9]],stand:[[9,10],[10,10],[8,9],[8,10]],marker:()=>marketClues()&&has('statue')&&!has('marketSolved'),
-   draw(){const x=8.8*T,y=8.3*T;shadow(x+35,y+54,26);R(x+8,y+30,4,24,'#3d2a20');R(x+58,y+30,4,24,'#3d2a20');RR(x,y,2.2*T,1.2*T,3,'#5a3b26');R(x+4,y+4,2.2*T-8,1.2*T-8,'#c9a578');
-     const pins=[['m_toy',14,12],['m_light',40,10],['m_bell',58,22],['statue',24,26]];pins.forEach(([f,px,py])=>{if(has(f)){R(x+px-5,y+py-4,12,9,'#efe4cb');C(x+px,y+py-4,1.8,'#cf4a3c')}});
-     if(has('marketSolved')){ctx.strokeStyle='#cf4a3c';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x+14,y+8);ctx.lineTo(x+40,y+6);ctx.lineTo(x+58,y+18);ctx.lineTo(x+24,y+22);ctx.stroke()}},
-   async use(){await boardUse()}},
   {id:'almonds',name:'Almond hut',rect:[1,12.6,2.8,2],solid:tilesOf(1,13,3,1),stand:[[1,12],[2,12],[3,12],[4,13]],
    draw(){stall(1*T,12.6*T,2.8*T,'#7d4ba3')},
    async use(){await say('you','Roasted almonds, warm and sweet. Charlie looks at you, looks at the almonds, looks at you again. Raya taught him that.')}},
@@ -650,9 +646,9 @@ function stall(x,y,w,roof){shadow(x+w/2,y+2.1*T,w/2);R(x+4,y+18,w-8,1.4*T,'#8a5f
 function nextGoal(){
   const sc=S.scene;
   if(sc==='kiel')return !has('envelope')?'bench':!has('card')?'hotelDoor':has('marketSolved')?'hotelDoor':'kielCar';
-  if(sc==='lobby'){if(has('marketSolved')&&!has('finale'))return 'receptionist';if(!has('envelope'))return 'lobbyExit';if(!has('ledger'))return 'ledger';if(!has('asked'))return 'receptionist';return 'lobbyExit'}
+  if(sc==='lobby'){if(has('marketSolved')&&!has('finale'))return 'receptionist';if(!has('envelope'))return 'lobbyExit';if(!has('askedLost'))return 'receptionist';if(!has('ledger'))return 'ledger';if(!has('asked'))return 'receptionist';return 'lobbyExit'}
   if(sc==='factory')return !has('emblem')?'factoryGate':'factoryCar';
-  if(sc==='market'){if(!has('m_toy'))return 'toyStall';if(!has('m_light'))return 'lanternStall';if(!has('m_bell'))return 'pillar';if(!has('statue'))return 'statue';if(!has('marketSolved'))return 'board';return 'marketCar'}
+  if(sc==='market')return !has('statue')?'statue':'marketCar';
   return null;
 }
 async function startKiel(){
@@ -677,8 +673,7 @@ async function receptionTalk(){
   if(has('finale')){await say('receptionist','“Happy birthday, Detective! I believe something is waiting for you upstairs.”',{title:'Receptionist'});return}
   const opts=[],acts=[];
   opts.push('I’m looking for a missing birthday present');acts.push(async()=>{setF('askedLost');await say('receptionist','“A missing present? Everything that is delivered or lost is written in our delivery ledger — over there, by the luggage trolley.”',{title:'Receptionist'})});
-  if(has('envelope')){opts.push('Do you know someone called the Toymaker?');acts.push(async()=>{
-    if(!has('ledger')){await say('receptionist','“The Toymaker? Hmm. I am not allowed to say much... but if something was delivered here, it would be in the ledger.”',{title:'Receptionist'});return}
+  if(has('envelope')&&has('askedLost')&&has('ledger')){opts.push('Do you know someone called the Toymaker?');acts.push(async()=>{
     setF('asked');setF('card');evidence('card','The Toymaker’s envelope — from the real reception');
     await say('receptionist','“Ah — the gentleman with the hat. He was here earlier. He left something for you...”\n\nShe leans over the desk and whispers:\n\n“Not here, Detective. At the real front desk. Ask my colleague if there is post for Detective Sandra.”',{title:'Receptionist'});
     await say('partner','Your partner yawns theatrically.\n\n“Whatever is in that envelope, it can wait until tomorrow. First thing in the morning, Detective. I’ll drive — I... happen to know the way.”');
@@ -689,7 +684,7 @@ async function receptionTalk(){
   await acts[i]();
 }
 async function ledgerUse(){
-  if(!has('envelope')){await say('you','A thick delivery ledger on a stand. Pages and pages of parcels and suitcases. You don’t know yet what you are looking for.');return}
+  if(!has('envelope')||!has('askedLost')){await say('you','A thick delivery ledger on a stand. Pages and pages of parcels and suitcases. You don’t know yet what you are looking for. Maybe ask at the desk first.');return}
   const first=!has('ledger');setF('ledger');evidence('ledger','Delivery ledger: one parcel with red ribbon');
   panel(`<h2>The delivery ledger</h2><div class="file">16.12 — Umbrella, black — found in lounge<br>17.12 — Ski boots — room 204<br><b>18.12 — 1 parcel, red ribbon — received by: “T.” — forwarded to: THE TOYMAKER’S FACTORY</b><br>18.12 — Scarf, green — lost & found</div><p>Your present was here. And then it was sent on. ${first?'Maybe the receptionist knows who “T.” is.':''}</p><button id="pOk" style="width:100%">Close the ledger</button>`);
   await new Promise(r=>$('pOk').onclick=()=>{closePanel();r()});
@@ -722,27 +717,32 @@ async function carTravel(){
   panel(`<h2>Your car</h2><p>Your partner is already holding the keys. Where to, Detective?</p>${dests.map(([k,l])=>`<button style="width:100%;margin:5px 0" data-dest="${k}">${l}</button>`).join('')}<div class="row"><button class="ghost" id="pClose">Stay here</button></div>`);
   $('pClose').onclick=closePanel;
   $('panelCard').querySelectorAll('[data-dest]').forEach(b=>b.onclick=async()=>{const d=b.dataset.dest;closePanel();
-    if(d==='hotel'){go('kiel',4,5);if(has('marketSolved'))await say('you','Back at the hotel. The star pointed here. Time to find out who has been pulling the strings.');}
+    if(d==='hotel'){go('kiel',4,5);if(has('marketSolved'))await say('you','Back at the hotel, just as the Toymaker said. Time to find out who has been pulling the strings.');}
     else if(d==='factory'){if(has('gps')){go('factory',5,7)}else gpsPanel()}
-    else if(d==='market'){go('market',4,12);if(!has('marketIntro')){setF('marketIntro');await say('you','Wooden huts, warm lights, music, and the town hall tower watching over all of it. The Toymaker’s next trail begins here.')}}
+    else if(d==='market'){if(has('marketGps'))go('market',4,12);else gpsPanel('market')}
   });
 }
-function gpsPanel(){
+function gpsPanel(kind){
+  kind=kind||'factory';const tgt=kind==='market'?GPS_MARKET:GPS;const unlock=kind==='market'?unlockMarket:unlockFactory;
   let fails=0;
   const fallback=()=>`<div class="entry">Trouble with the signal? <button class="alt" id="gpsPartner" style="width:100%;margin-top:8px">Ask your partner</button></div>`;
-  panel(`<h2>The Toymaker’s Factory</h2><p>The coordinates in the Toymaker’s letter point to a real place in Kiel. Drive there — then check your position to open the Factory.</p><p id="gpsStatus" class="muted" style="color:var(--muted)">Not checked yet.</p><button id="gpsCheck" style="width:100%">We’re here — check my position</button><div id="gpsFb"></div><div class="row"><button class="ghost" id="pClose">Not yet</button></div>`);
+  panel((kind==='market'?`<h2>The winter market</h2><p>Wooden huts beneath the town hall tower: that is Kiel’s Christmas market by the Rathaus. Go there — then check your position.</p>`:`<h2>The Toymaker’s Factory</h2><p>The coordinates in the Toymaker’s letter point to a real place in Kiel. Drive there — then check your position to open the Factory.</p>`)+`<p id="gpsStatus" class="muted" style="color:var(--muted)">Not checked yet.</p><button id="gpsCheck" style="width:100%">We’re here — check my position</button><div id="gpsFb"></div><div class="row"><button class="ghost" id="pClose">Not yet</button></div>`);
   $('pClose').onclick=closePanel;
-  const showFb=()=>{if(!$('gpsPartner')){$('gpsFb').innerHTML=fallback();$('gpsPartner').onclick=async()=>{closePanel();await say('partner','Your partner looks around, then nods very confidently.\n\n“Trust me. This is the place.”\n\nHow is he so sure?');unlockFactory()}}};
+  const showFb=()=>{if(!$('gpsPartner')){$('gpsFb').innerHTML=fallback();$('gpsPartner').onclick=async()=>{closePanel();await say('partner','Your partner looks around, then nods very confidently.\n\n“Trust me. This is the place.”\n\nHow is he so sure?');unlock()}}};
   $('gpsCheck').onclick=()=>{const el=$('gpsStatus');
     if(!window.isSecureContext||!navigator.geolocation){el.textContent='This browser can’t check your position here.';showFb();return}
     el.textContent='Checking your position… (allow location if your phone asks)';
     navigator.geolocation.getCurrentPosition(p=>{
-      const d=distM(p.coords.latitude,p.coords.longitude,GPS.lat,GPS.lon),acc=p.coords.accuracy;
-      if(d<=GPS.radius+Math.min(acc,80)){closePanel();unlockFactory();return}
+      const d=distM(p.coords.latitude,p.coords.longitude,tgt.lat,tgt.lon),acc=p.coords.accuracy;
+      if(d<=tgt.radius+Math.min(acc,80)){closePanel();unlock();return}
       fails++;el.textContent=acc>300?`The signal is too weak right now (±${Math.round(acc)} m). Try again outside.`:`Not there yet — about ${d<1000?Math.round(d/10)*10+' m':(d/1000).toFixed(1)+' km'} away.`;
       if(fails>=2)showFb();
     },e=>{fails++;el.textContent=e.code===1?'Location is switched off for this page. Allow it in your browser settings, or ask your partner.':'No GPS signal right now. Try again outside.';showFb()},{enableHighAccuracy:true,timeout:15000,maximumAge:0});
   };
+}
+async function unlockMarket(){
+  setF('marketGps');setF('marketIntro');evidence('marketGps','Arrived at the winter market');go('market',4,12);
+  await say('you','Wooden huts, warm lights, music, and the town hall tower watching over all of it. Somewhere in front of the town hall stands the Toymaker’s bronze guardian.');
 }
 async function unlockFactory(){
   setF('gps');evidence('gps','Arrived at the Toymaker’s Factory');go('factory',5,7);
@@ -755,7 +755,7 @@ async function emblemUse(){
    <button id="gOk" style="width:100%">Open the gate</button><div class="row"><button class="ghost" id="gHelp">I lost the letter</button><button class="ghost" id="pClose">Think it over</button></div>`);
   $('pClose').onclick=closePanel;
   const open=async()=>{closePanel();setF('emblem');evidence('emblem','North Star — the gate opened');
-    panel(`<h2>Click.</h2><p>Nordstern. North Star. The lock turns and the gate swings open. Inside there is no factory at all — only a folded note on a wooden peg:</p><div class="note">Fooled you, Detective! There never was a factory here.<br><br>Follow the stars to where wooden huts glow beneath the town hall tower — and say hello to the bronze guardian for me.<div class="sig">— T. 🧸</div></div><button id="pOk" style="width:100%">To the winter market</button>`);
+    panel(`<h2>Click.</h2><p>Nordstern. North Star. The lock turns and the gate swings open. Inside there is no factory at all — only a folded note on a wooden peg:</p><div class="note">Fooled you, Detective! There never was a factory here.<br><br>Next stop: where wooden huts glow beneath the town hall tower. Say hello to the bronze guardian for me.<div class="sig">— T. 🧸</div></div><button id="pOk" style="width:100%">To the winter market</button>`);
     await new Promise(r=>$('pOk').onclick=()=>{closePanel();r()});
     await say('charlie','“That way! That way!”\n\nCharlie points at the car. For once, he is completely right.')};
   const tryIt=()=>{const v=($('gIn').value||'').toUpperCase().replace(/[^A-ZÆØÅ]/g,'');
@@ -764,12 +764,7 @@ async function emblemUse(){
   $('gOk').onclick=tryIt;$('gIn').addEventListener('keydown',e=>{if(e.key==='Enter')tryIt()});
   $('gHelp').onclick=async()=>{closePanel();await say('partner','Your partner squints at the plaque.\n\n“Nordstern... that’s German, isn’t it? For the North Star.”\n\nHe says it very quickly. As if he had practised.');open()};
 }
-async function marketClue(f,title,text){
-  const first=!has(f);setF(f);if(first)evidence(f,title);
-  await say('you',text,{title});
-  if(first&&marketClues()&&!has('statue'))await say('you','Three clues with stars and bells. One thing is missing: the bronze guardian the Toymaker mentioned.');
-  else if(first&&marketClues()&&has('statue'))await say('you','That’s everything. Time to put it together on the investigation board.');
-}
+async function marketClue(f,title,text){await say('you',text,{title})}
 async function statueUse(){
   if(has('statue')){await say('you','The bronze guardian with his sword, standing watch in front of the town hall since 1912. He has seen a lot of Christmas markets.');return}
   panel(`<h2>The bronze guardian</h2><p>The Toymaker’s note mentioned him. In front of the real town hall stands a bronze figure by the sculptor Adolf Brütt. Go and look at him — the real one, not the one on your screen.</p><p><b>What is he holding?</b></p>
@@ -779,7 +774,10 @@ async function statueUse(){
   const done=async(viaPartner)=>{closePanel();setF('statue');evidence('statue','The bronze guardian: Schwertmann (1912)');
     if(viaPartner)await say('partner','Your partner leans in and whispers:\n\n“A sword. He’s holding a sword. Don’t tell the Toymaker I helped.”\n\nWhy would the Toymaker care who helped?');
     await say('you','The Schwertmann — “the man with the sword” — by Adolf Brütt, 1912. The Toymaker’s bronze guardian. ✓');
-    if(marketClues())await say('you','That’s everything. Time to put it together on the investigation board.')};
+    panel(`<h2>A note at his feet</h2><p>Tucked against the base of the statue, half covered in snow, is a small card with a wooden toy stamp.</p><div class="note">Fooled you again, Detective!<br><br>Did you really think I would hide your present under a bronze statue in the snow?<br><br>Go back to the hotel.<div class="sig">— T. 🧸</div></div><button id="pOk" style="width:100%">Back to the hotel</button>`);
+    await new Promise(r=>$('pOk').onclick=()=>{closePanel();r()});
+    setF('marketSolved');evidence('marketSolved','The Toymaker’s note: go back to the hotel');
+    await say('partner','“Back to the hotel? Great idea. Brilliant. Let’s go.”\n\nHe is walking slightly faster than usual.')};
   $('panelCard').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{if(b.dataset.s==='sword')done(false);else $('sMsg').textContent='Look again — at the real statue.'});
   $('sHelp').onclick=()=>done(true);
 }
@@ -797,7 +795,7 @@ async function boardUse(){
     await say('partner','“Back to the hotel? Great idea. Brilliant. Let’s go.”\n\nHe is walking slightly faster than usual.')};
 }
 async function finale(){
-  await say('receptionist','“Detective Sandra? A gentleman asked me to give you this. He said you would come back once the market was solved.”',{title:'Receptionist'});
+  await say('receptionist','“Detective Sandra? A gentleman asked me to give you this. He said you would come back from the market.”',{title:'Receptionist'});
   panel(`<h2>The last envelope</h2><div class="note">Dear Detective,<br><br>You found the combination in your own office, a key in a teddy bear, a date hidden in plain sight, a factory that never was and a bronze guardian in the snow.<br><br>There is only one thing left to find: me.<br><br>Turn around.<div class="sig">— T. 🧸</div></div><button id="pOk" style="width:100%">Turn around</button>`);
   await new Promise(r=>$('pOk').onclick=()=>{closePanel();r()});
   await say('partner','Your partner is standing right behind you. Charlie is holding his hand, absolutely bursting with the secret.\n\n“Happy birthday, Detective. It was me. I’m the Toymaker.”');
@@ -857,14 +855,13 @@ function arrivalPanel(){
 function lead2(){
   if(has('finale'))return 'Case closed. Your present is waiting in your hotel room.';
   if(!has('envelope'))return 'Look around outside the hotel at Raiffeisenstraße 2.';
-  if(!has('ledger'))return 'The envelope says: ask inside where lost things are written down.';
+  if(!has('askedLost'))return 'The envelope says: ask inside where lost things are written down. Start with the receptionist.';
+  if(!has('ledger'))return 'Read the delivery ledger by the luggage trolley.';
   if(!has('asked'))return 'The ledger mentions “T.”. Ask the receptionist about the Toymaker.';
   if(!has('gps'))return 'Ask the real reception: is there post for Detective Sandra? Then, in daylight, drive to the coordinates in the Toymaker’s letter (tap your car) and check your position.';
   if(!has('emblem'))return 'Open the gate of the Toymaker’s Factory.';
-  if(!has('marketIntro'))return 'Drive to the winter market (tap your car).';
-  if(!marketClues())return 'Explore the winter market: the toy stall, the lanterns and the notice pillar.';
+  if(!has('marketGps'))return 'Go to the winter market by the town hall (tap your car), then check your position.';
   if(!has('statue'))return 'Find the bronze guardian in front of the real town hall.';
-  if(!has('marketSolved'))return 'Connect the evidence at the investigation board.';
   return 'Go back to the hotel and talk to reception.';
 }
 
@@ -1007,7 +1004,7 @@ function lockUI(){
 }
 
 /* ---------------- journal ---------------- */
-const EV={k_env:'Envelope on the bench outside the hotel',ledger:'Delivery ledger: a parcel with a red ribbon, forwarded to the Toymaker’s Factory',card:'The Toymaker’s envelope — ask the real reception for post',gps:'Arrived at the Toymaker’s Factory',emblem:'The wooden star: the factory was a decoy',m_toy:'Wooden fox stamped with a star',m_light:'Golden lantern engraved with a star',m_bell:'“Follow the star back to where your trail in Kiel began”',statue:'The bronze guardian: Schwertmann, Adolf Brütt, 1912',marketSolved:'The stars point back to the hotel',book:'Your book: Halloween Curse',note:'The Toymaker’s riddle',jersey:'Your jersey: number 13',casefile:'Your sealed case file',table:'The empty spot on the birthday table',ribbon:'Torn red ribbon',paper:'Wrapping paper trail to Charlie’s door',drawing:'Charlie’s drawing',key:'Tiny brass key (from Teddy)',address:'Raiffeisenstraße 2, 24103 Kiel — and the date 18.12'};
+const EV={k_env:'Envelope on the bench outside the hotel',ledger:'Delivery ledger: a parcel with a red ribbon, forwarded to the Toymaker’s Factory',card:'The Toymaker’s envelope — ask the real reception for post',gps:'Arrived at the Toymaker’s Factory',emblem:'The wooden star: the factory was a decoy',m_toy:'Wooden fox stamped with a star',m_light:'Golden lantern engraved with a star',m_bell:'“Follow the star back to where your trail in Kiel began”',statue:'The bronze guardian: Schwertmann, Adolf Brütt, 1912',marketSolved:'The Toymaker’s note: go back to the hotel',marketGps:'Arrived at the winter market',book:'Your book: Halloween Curse',note:'The Toymaker’s riddle',jersey:'Your jersey: number 13',casefile:'Your sealed case file',table:'The empty spot on the birthday table',ribbon:'Torn red ribbon',paper:'Wrapping paper trail to Charlie’s door',drawing:'Charlie’s drawing',key:'Tiny brass key (from Teddy)',address:'Raiffeisenstraße 2, 24103 Kiel — and the date 18.12'};
 function lead(){
   if(has('kielArrived'))return lead2();
   if(!has('unlocked'))return S.found.includes('note')?'Solve the Toymaker’s riddle and open the archive cabinet.':'The Toymaker hid the combination somewhere in your office.';
@@ -1205,7 +1202,7 @@ resize();requestAnimationFrame(loop);
 if(DEV){const b=$('devBtn');b.style.display='inline-block';b.onclick=()=>{
   panel(`<h2>Developer</h2><p>Only visible with #dev at the end of the address.</p><div class="entry"><b>GPS test</b><br><span id="gpsOut">Checks whether this page may read your location.</span></div><button class="ghost" id="dGps" style="width:100%">Test my location</button><div class="row">${Object.keys(ROOMS).map(k=>`<button class="ghost" data-go="${k}">${k}</button>`).join('')}</div><div class="entry" style="font-size:12px">${Object.keys(S.f).join(', ')||'no flags'}</div><div class="row"><button class="ghost" id="dKiel">Ch2: arrive in Kiel</button><button class="ghost" id="dSim">Simulate GPS arrival</button></div><div class="row"><button id="dReset">Reset all</button><button class="ghost" id="dClose">Close</button></div>`);
   $('panelCard').querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>{closePanel();const st={kiel:[4,5],lobby:[5,13],factory:[5,7],market:[4,12],yard:[5,3]}[x.dataset.go]||[5,12];go(x.dataset.go,st[0],st[1])});
-  $('dGps').onclick=()=>{const o=$('gpsOut');if(!navigator.geolocation){o.textContent='No geolocation in this browser.';return}o.textContent='Asking for location…';navigator.geolocation.getCurrentPosition(p=>{o.textContent='OK: '+p.coords.latitude.toFixed(5)+', '+p.coords.longitude.toFixed(5)+' (±'+Math.round(p.coords.accuracy)+' m)'},e=>{o.textContent='Failed: code '+e.code+' — '+e.message},{enableHighAccuracy:true,timeout:15000,maximumAge:0})};$('dReset').onclick=resetGame;$('dKiel').onclick=()=>{completeCh1();startKiel()};$('dSim').onclick=()=>{if(!has('card')){toast('Find the Toymaker’s card in the lobby first');return}closePanel();unlockFactory()};$('dClose').onclick=closePanel;}}
+  $('dGps').onclick=()=>{const o=$('gpsOut');if(!navigator.geolocation){o.textContent='No geolocation in this browser.';return}o.textContent='Asking for location…';navigator.geolocation.getCurrentPosition(p=>{o.textContent='OK: '+p.coords.latitude.toFixed(5)+', '+p.coords.longitude.toFixed(5)+' (±'+Math.round(p.coords.accuracy)+' m)'},e=>{o.textContent='Failed: code '+e.code+' — '+e.message},{enableHighAccuracy:true,timeout:15000,maximumAge:0})};$('dReset').onclick=resetGame;$('dKiel').onclick=()=>{completeCh1();startKiel()};$('dSim').onclick=()=>{if(has('emblem')&&!has('marketGps')){closePanel();unlockMarket();return}if(!has('card')){toast('Ask the receptionist about the Toymaker first');return}closePanel();unlockFactory()};$('dClose').onclick=closePanel;}}
 if(TEST){window.G={
   S:()=>S,busy:()=>busy,
   screenOf(id){let r;const o=room().objects.find(x=>x.id===id);if(o&&(o.npc||o.dog))r=charRect(id);else if(o)r=o.rect;else if(following(id))r=charRect(id);if(!r)return null;const c=cv.getBoundingClientRect();return {x:c.left+offX+(r[0]+r[2]/2)*T*scale,y:c.top+offY+(r[1]+r[3]/2)*T*scale}},
